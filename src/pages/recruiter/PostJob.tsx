@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useAuth } from "@/contexts/AuthContext";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -10,10 +11,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { X } from "lucide-react";
+import api from "@/services/api";
 
 export default function PostJob() {
   const navigate = useNavigate();
-  const { toast } = useToast();
+  const { user } = useAuth();
+  const { toast: showToast } = useToast();
   const [title, setTitle] = useState("");
   const [company, setCompany] = useState("");
   const [location, setLocation] = useState("");
@@ -31,10 +34,45 @@ export default function PostJob() {
     }
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    toast({ title: "Job posted!", description: `${title} has been published.` });
-    navigate("/recruiter");
+    if (!title.trim() || !company.trim() || !location.trim() || !description.trim()) {
+      showToast({
+        description: "Please fill all required fields",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    const newJob = {
+      id: `job_${Date.now()}`,
+      title: title.trim(),
+      company: company.trim(),
+      location: location.trim(),
+      type,
+      experienceLevel: level,
+      salary: salary.trim() || "",
+      description: description.trim(),
+      requiredSkills: skills,
+      postedBy: user?.email || "",
+      postedAt: new Date().toISOString().split('T')[0],
+      status: "open",
+      applicantCount: 0
+    };
+
+    try {
+      await api.post('/api/jobs', newJob);
+      showToast({
+        description: `Job "${title}" posted successfully!`
+      });
+      navigate("/recruiter/jobs");
+    } catch (error) {
+      console.error('Post job error:', error);
+      showToast({
+        description: "Failed to post job. Please try again.",
+        variant: "destructive"
+      });
+    }
   };
 
   return (

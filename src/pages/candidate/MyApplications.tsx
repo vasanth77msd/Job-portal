@@ -1,12 +1,26 @@
 import { DashboardLayout } from "@/components/DashboardLayout";
-import { mockApplications, mockJobs } from "@/data/mock";
+import { useQuery } from "@tanstack/react-query";
+import api from "@/services/api";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Button } from "@/components/ui/button";
 import { Link } from "react-router-dom";
-import { Mic, BarChart3 } from "lucide-react";
+import { Mic, BarChart3, FileText, Download } from "lucide-react";
+import type { OfferLetter } from "@/types";
 
 export default function MyApplications() {
+  const { data: applicationsData = [] } = useQuery({
+    queryKey: ['applications'],
+    queryFn: () => api.get('/api/applications').then(res => res.data),
+  });
+  const { data: jobsData = [] } = useQuery({
+    queryKey: ['jobs'],
+    queryFn: () => api.get('/api/jobs').then(res => res.data),
+  });
+  const { data: offerLettersData = [] } = useQuery({
+    queryKey: ['offer-letters'],
+    queryFn: () => api.get('/api/offer-letters').then(res => res.data),
+  });
   return (
     <DashboardLayout>
       <div className="space-y-6">
@@ -18,7 +32,7 @@ export default function MyApplications() {
         {/* Pipeline summary */}
         <div className="flex gap-2 flex-wrap">
           {(["applied", "shortlisted", "interview_scheduled", "interviewed", "selected", "rejected"] as const).map((s) => {
-            const count = mockApplications.filter((a) => a.status === s).length;
+            const count = applicationsData.filter((a) => a.status === s).length;
             return (
               <div key={s} className="flex items-center gap-1.5">
                 <StatusBadge status={s} />
@@ -28,9 +42,45 @@ export default function MyApplications() {
           })}
         </div>
 
+        {offerLettersData.length > 0 && (
+          <div>
+            <h2 className="text-xl font-semibold mb-4">Offer Letters</h2>
+            <div className="grid gap-4">
+              {offerLettersData.map((offer) => (
+                <Card key={offer.id}>
+                  <CardContent className="p-5">
+                    <div className="flex flex-col sm:flex-row justify-between items-start gap-4">
+                      <div className="space-y-2">
+                        <h3 className="font-semibold">{offer.jobTitle}</h3>
+                        <p className="text-sm text-muted-foreground">{offer.company}</p>
+                        <p className="text-sm">Salary: {offer.salary}</p>
+                        <p className="text-sm">Start Date: {new Date(offer.startDate).toLocaleDateString()}</p>
+                      </div>
+                      <Button 
+                        onClick={async () => {
+                          const res = await api.get(`/api/offer-letters/${offer.id}/download`, { responseType: 'blob' });
+                          const url = window.URL.createObjectURL(new Blob([res.data]));
+                          const link = document.createElement('a');
+                          link.href = url;
+                          link.download = `offer_letter_${offer.candidateName.replace(/ /g, '_')}.pdf`;
+                          link.click();
+                        }}
+                        className="flex items-center gap-2"
+                      >
+                        <Download className="h-4 w-4" />
+                        Download PDF
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          </div>
+        )}
+
         <div className="grid gap-4">
-          {mockApplications.map((app) => {
-            const job = mockJobs.find((j) => j.id === app.jobId);
+          {applicationsData.map((app) => {
+            const job = jobsData?.find((j) => j.id === app.jobId);
             return (
               <Card key={app.id}>
                 <CardContent className="p-5 flex flex-col sm:flex-row items-start justify-between gap-4">

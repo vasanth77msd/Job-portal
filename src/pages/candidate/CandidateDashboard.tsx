@@ -1,17 +1,147 @@
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { useAuth } from "@/contexts/AuthContext";
-import { mockApplications, mockJobs, mockInterviews } from "@/data/mock";
+import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Link } from "react-router-dom";
-import { Briefcase, FileText, Mic, TrendingUp } from "lucide-react";
+import { Briefcase, FileText, Mic, TrendingUp, Edit, Upload, Download, Loader2 } from "lucide-react";
+import { useState, useEffect } from "react";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { toast } from "sonner";
+import api from "@/services/api";
 
 export default function CandidateDashboard() {
-  const { user } = useAuth();
-  const myApps = mockApplications;
-  const upcoming = mockInterviews.filter((i) => i.status === "pending" || i.status === "in_progress");
+  const { user, updateProfile } = useAuth();
+  const [editingSkills, setEditingSkills] = useState(false);
+  const [skillsInput, setSkillsInput] = useState(user?.skills?.join(', ') || '');
+  const [uploadingResume, setUploadingResume] = useState(false);
+  const [offerLetters, setOfferLetters] = useState([]);
+  const { data: applicationsData = [] } = useQuery({
+    queryKey: ['applications'],
+    queryFn: () => api.get('/api/applications').then(res => res.data),
+  });
+  const { data: jobsData = [] } = useQuery({
+    queryKey: ['jobs'],
+    queryFn: () => api.get('/api/jobs').then(res => res.data),
+  });
+  const myApps = applicationsData;
+
+  useEffect(() => {
+    loadOfferLetters();
+  }, []);
+
+  const loadOfferLetters = async () => {
+    try {
+      const response = await api.get('/api/offer-letters');
+      setOfferLetters(response.data);
+    } catch (error) {
+      console.error('Error loading offer letters:', error);
+    }
+  };
+
+  const handleSkillsSave = async () => {
+    try {
+      const skills = skillsInput.split(',').map(s => s.trim()).filter(s => s);
+      await updateProfile({ skills });
+      setEditingSkills(false);
+      toast.success("Skills updated successfully!");
+    } catch (error) {
+      toast.error("Failed to update skills");
+    }
+  };
+
+  const handleResumeUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    if (file.size > 10 * 1024 * 1024) {
+      toast.error("File size must be less than 10MB");
+      return;
+    }
+
+    const allowedTypes = ['application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'];
+    if (!allowedTypes.includes(file.type)) {
+      toast.error("Please upload PDF, DOC, or DOCX files only");
+      return;
+    }
+
+    setUploadingResume(true);
+    try {
+      const reader = new FileReader();
+      reader.onload = async () => {
+        try {
+          const base64 = reader.result as string;
+          console.log('File processed, size:', base64.length, 'characters, type:', file.type);
+          await updateProfile({ resumeUrl: base64 });
+          toast.success("Resume uploaded successfully!");
+        } catch (error) {
+          console.error('Upload error:', error);
+          toast.error("Failed to upload resume");
+        } finally {
+          setUploadingResume(false);
+        }
+      };
+      reader.onerror = () => {
+        toast.error("Failed to read file");
+        setUploadingResume(false);
+      };
+      reader.readAsDataURL(file);
+    } catch (error) {
+      toast.error("Failed to process file");
+      setUploadingResume(false);
+    }
+  };
+
+  const downloadResume = () => {
+    if (user?.resumeUrl) {
+      try {
+        const [mimePart, base64Data] = user.resumeUrl.split(',');
+        const mimeType = mimePart.split(':')[1].split(';')[0];
+        
+        const byteCharacters = atob(base64Data);
+        const byteNumbers = new Array(byteCharacters.length);
+        for (let i = 0; i < byteCharacters.length; i++) {
+          byteNumbers[i] = byteCharacters.charCodeAt(i);
+        }
+        const byteArray = new Uint8Array(byteNumbers);
+        const blob = new Blob([byteArray], { type: mimeType });
+        
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `resume_${user.name || 'candidate'}.${mimeType === 'application/pdf' ? 'pdf' : mimeType.includes('word') ? 'docx' : 'doc'}`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        
+        URL.revokeObjectURL(url);
+      } catch (error) {
+        console.error('Download error:', error);
+        toast.error("Failed to download resume");
+      }
+    }
+  };
+
+  const downloadOfferLetter = async (offerLetterId) => {
+    try {
+      const response = await api.get(`/api/offer-letters/${offerLetterId}/download`, {
+        responseType: 'blob'
+      });
+      const url = window.URL.createObjectURL(new Blob([response.data]));
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', `offer_letter.pdf`);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+    } catch (error) {
+      toast.error('Failed to download offer letter');
+    }
+  };
 
   return (
     <DashboardLayout>
@@ -21,7 +151,6 @@ export default function CandidateDashboard() {
           <p className="text-muted-foreground">Welcome back, {user?.name}</p>
         </div>
 
-        {/* Stats */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <Card>
             <CardContent className="p-4 flex items-center gap-3">
@@ -62,7 +191,7 @@ export default function CandidateDashboard() {
                 <Briefcase className="h-5 w-5 text-info" />
               </div>
               <div>
-                <p className="text-2xl font-bold">{mockJobs.length}</p>
+                <p className="text-2xl font-bold">{jobsData.length}</p>
                 <p className="text-xs text-muted-foreground">Open Jobs</p>
               </div>
             </CardContent>
@@ -75,15 +204,92 @@ export default function CandidateDashboard() {
             <CardTitle className="text-lg">Your Profile</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
-            <div className="flex flex-wrap gap-2">
-              <span className="text-sm text-muted-foreground mr-2">Skills:</span>
-              {user?.skills?.map((s) => (
-                <Badge key={s} variant="secondary">{s}</Badge>
-              ))}
+            <div className="space-y-2">
+              <Label>Skills:</Label>
+              {editingSkills ? (
+                <div className="flex gap-2">
+                  <Input
+                    value={skillsInput}
+                    onChange={(e) => setSkillsInput(e.target.value)}
+                    placeholder="Enter skills separated by commas"
+                  />
+                  <Button onClick={handleSkillsSave} size="sm">Save</Button>
+                  <Button onClick={() => setEditingSkills(false)} variant="outline" size="sm">Cancel</Button>
+                </div>
+              ) : (
+                <div className="flex flex-wrap gap-2">
+                  {user?.skills?.map((s) => (
+                    <Badge key={s} variant="secondary">{s}</Badge>
+                  ))}
+                  <Button variant="outline" size="sm" onClick={() => setEditingSkills(true)}>
+                    <Edit className="h-4 w-4 mr-1" /> Edit Skills
+                  </Button>
+                </div>
+              )}
             </div>
-            <div className="flex gap-2">
-              <Button variant="outline" size="sm">Upload Resume</Button>
-              <Button variant="outline" size="sm">Edit Skills</Button>
+            <div className="space-y-2">
+              <Label>Resume:</Label>
+              <div className="flex gap-2">
+                {user?.resumeUrl ? (
+                  <Button variant="outline" size="sm" onClick={downloadResume}>
+                    <Download className="h-4 w-4 mr-1" /> Download Resume
+                  </Button>
+                ) : (
+                  <span className="text-sm text-muted-foreground">No resume uploaded</span>
+                )}
+                <label htmlFor="resume-upload">
+                  <Button variant="outline" size="sm" asChild disabled={uploadingResume}>
+                    <span>
+                      {uploadingResume ? (
+                        <Loader2 className="h-4 w-4 mr-1 animate-spin" />
+                      ) : (
+                        <Upload className="h-4 w-4 mr-1" />
+                      )}
+                      {uploadingResume ? 'Uploading...' : 'Upload Resume'}
+                    </span>
+                  </Button>
+                </label>
+                <input
+                  id="resume-upload"
+                  type="file"
+                  accept=".pdf,.doc,.docx"
+                  onChange={handleResumeUpload}
+                  className="hidden"
+                  disabled={uploadingResume}
+                />
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Offer Letters */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-lg">My Offer Letters</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-3">
+              {offerLetters.length === 0 ? (
+                <p className="text-muted-foreground text-center py-4">No offer letters received yet</p>
+              ) : (
+                offerLetters.map((letter) => (
+                  <div key={letter.id} className="flex items-center justify-between p-3 rounded-lg border border-border">
+                    <div>
+                      <p className="font-medium text-sm">{letter.jobTitle}</p>
+                      <p className="text-xs text-muted-foreground">{letter.company} · Salary: {letter.salary}</p>
+                      <p className="text-xs text-muted-foreground">Start Date: {letter.startDate}</p>
+                    </div>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => downloadOfferLetter(letter.id)}
+                    >
+                      <Download className="h-3 w-3 mr-1" />
+                      Download PDF
+                    </Button>
+                  </div>
+                ))
+              )}
             </div>
           </CardContent>
         </Card>
@@ -99,7 +305,7 @@ export default function CandidateDashboard() {
           <CardContent>
             <div className="space-y-3">
               {myApps.slice(0, 3).map((app) => {
-                const job = mockJobs.find((j) => j.id === app.jobId);
+                const job = jobsData?.find((j) => j.id === app.jobId);
                 return (
                   <div key={app.id} className="flex items-center justify-between p-3 rounded-lg border border-border">
                     <div>

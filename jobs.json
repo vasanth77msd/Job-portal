@@ -1,0 +1,94 @@
+[
+  {
+    "id": 1,
+    "title": "Software Engineer",
+    "company": "Tech Corp",
+    "location": "Remote",
+    "salary": "$80,000 - $100,000",
+    "description": "Develop and maintain web applications.",
+    "requirements": "React, Node.js, TypeScript",
+    "postedBy": "recruiter1",
+    "createdAt": "2026-03-15T06:06:10.177Z"
+  },
+  {
+    "id": 2,
+    "title": "Product Manager",
+    "company": "Innovate Ltd",
+    "location": "New York",
+    "salary": "$90,000 - $120,000",
+    "description": "Lead product development initiatives.",
+    "requirements": "5+ years experience, Agile",
+    "postedBy": "recruiter2",
+    "createdAt": "2026-03-15T06:06:10.178Z"
+  },
+  {
+    "id": "6b036cd9-6cf9-4d3e-8332-eeb74a86b47e",
+    "title": "Java Developer",
+    "company": "Free Offers",
+    "location": "Chennai",
+    "salary": "110000",
+    "description": "we want a good Candidate",
+    "postedBy": "GoogleIndia@gmail.com",
+    "createdAt": "2026-03-15T09:12:13.292Z"
+  },
+  {
+    "id": "1640a0f8-f975-4ea3-93b6-5e8de5227c50",
+    "title": "Senior Developer",
+    "company": "Dill",
+    "location": "hydrabad",
+    "salary": "1000000",
+    "description": "openings",
+    "postedBy": "GoogleIndia@gmail.com",
+    "createdAt": "2026-03-15T09:31:19.352Z"
+  },
+  {
+    "id": "a313db1e-cea7-4aec-999d-f2a304264443",
+    "title": "Junior Developer",
+    "company": "Gemini",
+    "location": "london",
+    "salary": "50000",
+    "description": "Good Candidates",
+    "postedBy": "GoogleIndia@gmail.com",
+    "createdAt": "2026-03-15T09:41:29.886Z"
+  },
+  {
+    "id": "93436a4c-409c-46d3-b6ba-4420a1fcc38d",
+    "title": "Dot Net Developer",
+    "company": "HIre ON",
+    "location": "Dubai",
+    "salary": "400000",
+    "description": "Good Candidates Needed",
+    "postedBy": "GoogleIndia@gmail.com",
+    "createdAt": "2026-03-15T09:52:23.879Z"
+  },
+  {
+    "id": "d1c21bc1-ce80-4401-b4c3-6fac37d2339c",
+    "title": "Supporter",
+    "company": "finetech",
+    "location": "kings",
+    "salary": "453666",
+    "description": "Need Candidates",
+    "postedBy": "GoogleIndia@gmail.com",
+    "createdAt": "2026-03-15T09:58:29.492Z"
+  },
+  {
+    "id": "ef77d76d-a3ab-42db-a6c4-d58d1ae7e195",
+    "title": "web developer",
+    "company": "high storm",
+    "location": "tiruppur",
+    "salary": "20000",
+    "description": "freshers",
+    "postedBy": "GoogleIndia@gmail.com",
+    "createdAt": "2026-03-15T10:16:14.025Z"
+  },
+  {
+    "id": "8916ac13-61ab-41a3-8d30-2f09864ab87a",
+    "title": "developer",
+    "company": "corp",
+    "location": "coimbatore",
+    "salary": "10000",
+    "description": "hiring",
+    "postedBy": "david@gmail.com",
+    "createdAt": "2026-03-15T10:29:41.867Z"
+  }
+]

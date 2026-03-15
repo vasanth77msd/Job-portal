@@ -10,8 +10,12 @@ const statusConfig: Record<ApplicationStatus, { label: string; className: string
   rejected: { label: "Rejected", className: "bg-destructive/10 text-destructive border-destructive/20" },
 };
 
-export function StatusBadge({ status }: { status: ApplicationStatus }) {
+export function StatusBadge({ status }: { status?: ApplicationStatus }) {
+  if (!status) return null;
+  
   const config = statusConfig[status];
+  if (!config) return <Badge variant="outline">Unknown</Badge>;
+  
   return (
     <Badge variant="outline" className={config.className}>
       {config.label}

@@ -1,26 +1,138 @@
 import { useParams } from "react-router-dom";
+import { useState } from "react";
 import { DashboardLayout } from "@/components/DashboardLayout";
-import { mockAllApplications, mockJobs } from "@/data/mock";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import api from "@/services/api";
+import { useAuth } from "@/contexts/AuthContext";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
-import { CheckCircle, XCircle, Mail } from "lucide-react";
+import { CheckCircle, XCircle, Mail, Users, FileText } from "lucide-react";
+import type { Application, Job, User, ApplicationStatus, OfferLetter } from "@/types";
 
 export default function JobApplicants() {
   const { id } = useParams();
+  const { user } = useAuth();
   const { toast } = useToast();
-  const job = mockJobs.find((j) => j.id === id);
-  const applicants = mockAllApplications.filter((a) => a.jobId === id).sort((a, b) => b.matchPercentage - a.matchPercentage);
 
-  const handleShortlist = (name: string) => {
-    toast({ title: "Candidate shortlisted", description: `${name} has been shortlisted and notified.` });
+  const queryClient = useQueryClient();
+
+  const { data: jobsData = [] } = useQuery<Job[]>({
+    queryKey: ['jobs'],
+    queryFn: () => api.get('/api/jobs').then(res => res.data),
+  });
+
+  const { data: applicationsData = [] } = useQuery<Application[]>({
+    queryKey: ['applications', id],
+    queryFn: () => api.get(`/api/applications/${id}`).then(res => res.data),
+  });
+
+  const { data: usersData = [] } = useQuery<User[]>({
+    queryKey: ['users'],
+    queryFn: () => api.get('/api/users').then(res => res.data).catch(() => []),
+  });
+
+  const job = jobsData.find((j) => j.id === id);
+  const [selectedApp, setSelectedApp] = useState<any>(null);
+  const [formData, setFormData] = useState({
+    salary: '',
+    startDate: '',
+    offerDetails: ''
+  });
+  const [offerDialogOpen, setOfferDialogOpen] = useState(false);
+
+  const applicants = applicationsData
+    .filter((a) => a.jobId === id)
+    .map((app) => {
+      const candidate = usersData.find((u) => u.id === app.candidateId);
+      const jobReqs = job?.requirements ? job.requirements.split(',').map(s => s.trim().toLowerCase()) : [];
+      const candSkills = candidate?.skills || [];
+      const matchCount = candSkills.filter((skill) => 
+        jobReqs.some((req) => req.includes(skill.toLowerCase()))
+      ).length;
+      const matchPercentage = jobReqs.length > 0 ? Math.round((matchCount / jobReqs.length) * 100) : 0;
+
+      return { ...app, candidateSkills: candSkills, matchPercentage, candidate, candidateName: candidate?.name, candidateEmail: app.candidateEmail };
+    })
+    .sort((a, b) => b.matchPercentage - a.matchPercentage);
+
+  const updateApplicationMutation = useMutation({
+    mutationFn: ({ id, status }: { id: string; status: ApplicationStatus }) =>
+      api.put(`/api/applications/${id}`, { status }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['applications', id] });
+      toast({
+        title: "Status updated",
+        description: `Candidate status has been updated.`,
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Update failed",
+        description: "Failed to update application status.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const createOfferLetterMutation = useMutation({
+    mutationFn: (data: {
+      applicationId: string;
+      candidateName: string;
+      jobTitle: string;
+      company: string;
+      salary: string;
+      startDate: string;
+      offerDetails: string;
+    }) => api.post('/api/offer-letters', data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['applications', id] });
+      toast({
+        title: "Offer letter created",
+        description: "Offer letter has been generated and sent.",
+      });
+      setOfferDialogOpen(false);
+      setFormData({ salary: '', startDate: '', offerDetails: '' });
+      setSelectedApp(null);
+    },
+    onError: () => {
+      toast({
+        title: "Failed to create offer letter",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleOpenOfferDialog = (app: any) => {
+    setSelectedApp(app);
+    setFormData({
+      salary: job?.salary || '',
+      startDate: '',
+      offerDetails: ''
+    });
+    setOfferDialogOpen(true);
   };
 
-  const handleReject = (name: string) => {
-    toast({ title: "Candidate rejected", description: `${name} has been rejected.`, variant: "destructive" });
+  const handleOfferSubmit = () => {
+    if (!selectedApp || !formData.salary || !formData.startDate) return;
+    createOfferLetterMutation.mutate({
+      applicationId: selectedApp.id,
+      candidateName: selectedApp.candidateName,
+      jobTitle: job?.title || '',
+      company: job?.company || '',
+      ...formData
+    });
+  };
+
+  const handleReject = (appId: string, name: string) => {
+    updateApplicationMutation.mutate({ id: appId, status: "rejected" });
   };
 
   return (
@@ -46,33 +158,109 @@ export default function JobApplicants() {
                         <p className="text-xs text-muted-foreground">{app.candidateEmail}</p>
                       </div>
                     </div>
-                    <div className="flex flex-wrap gap-1.5">
-                      {app.skills.map((s) => (
-                        <Badge key={s} variant="secondary" className="text-xs">{s}</Badge>
-                      ))}
+                    {/* Skills & Match % */}
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2">
+                        <div className="flex-1">
+                          <div className="flex items-center gap-2 mb-1">
+                            <Badge variant="secondary" className="text-xs">Match: {app.matchPercentage}%</Badge>
+                          </div>
+                          <Progress value={app.matchPercentage} className="h-1.5" />
+                        </div>
+                      </div>
+                      <div className="flex flex-wrap gap-1">
+                        {app.candidateSkills?.slice(0, 5).map((skill) => (
+                          <Badge key={skill} variant="outline" className="text-xs">
+                            {skill}
+                          </Badge>
+                        ))}
+                        {app.candidateSkills && app.candidateSkills.length > 5 && (
+                          <Badge variant="outline" className="text-xs">+{app.candidateSkills.length - 5} more</Badge>
+                        )}
+                      </div>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs text-muted-foreground">Match:</span>
-                      <Progress value={app.matchPercentage} className="flex-1 max-w-[200px]" />
-                      <span className="text-xs font-medium">{app.matchPercentage}%</span>
+                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                      <span>Applied:</span>
+                      <span className="font-medium">{new Date(app.appliedAt).toLocaleDateString()}</span>
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
                     <StatusBadge status={app.status} />
                     {app.status === "applied" && (
                       <>
-                        <Button size="sm" onClick={() => handleShortlist(app.candidateName)}>
-                          <CheckCircle className="h-3 w-3 mr-1" />Shortlist
+                        <Button 
+                          size="sm" 
+                          onClick={() => handleOpenOfferDialog(app)}
+                          disabled={updateApplicationMutation.isPending}
+                        >
+                          <FileText className="h-3 w-3 mr-1" />Shortlist & Send Offer
                         </Button>
-                        <Button size="sm" variant="outline" onClick={() => handleReject(app.candidateName)}>
+                        <Button 
+                          size="sm" 
+                          variant="outline" 
+                          onClick={() => handleReject(app.id, app.candidateName)}
+                          disabled={updateApplicationMutation.isPending}
+                        >
                           <XCircle className="h-3 w-3 mr-1" />Reject
                         </Button>
                       </>
                     )}
                     {app.status === "shortlisted" && (
-                      <Button size="sm" variant="outline">
-                        <Mail className="h-3 w-3 mr-1" />Send Interview Link
-                      </Button>
+                      <>
+                        <Dialog open={offerDialogOpen && selectedApp?.id === app.id} onOpenChange={(open) => { if (!open) setOfferDialogOpen(false); }}>
+                          <DialogTrigger asChild>
+                            <Button size="sm" variant="default">
+                              <FileText className="h-3 w-3 mr-1" />Send Offer Letter
+                            </Button>
+                          </DialogTrigger>
+                          <DialogContent>
+                            <DialogHeader>
+                              <DialogTitle>Send Offer Letter to {selectedApp?.candidateName}</DialogTitle>
+                              <DialogDescription>
+                                Create and send an offer letter for {job?.title} at {job?.company}.
+                              </DialogDescription>
+                            </DialogHeader>
+                            <div className="grid gap-4 py-4">
+                              <div className="space-y-2">
+                                <Label htmlFor="salary">Salary</Label>
+                                <Input
+                                  id="salary"
+                                  value={formData.salary}
+                                  onChange={(e) => setFormData({...formData, salary: e.target.value})}
+                                  placeholder="e.g. $100,000"
+                                />
+                              </div>
+                              <div className="space-y-2">
+                                <Label htmlFor="startDate">Start Date</Label>
+                                <Input
+                                  id="startDate"
+                                  type="date"
+                                  value={formData.startDate}
+                                  onChange={(e) => setFormData({...formData, startDate: e.target.value})}
+                                />
+                              </div>
+                              <div className="space-y-2">
+                                <Label htmlFor="offerDetails">Offer Details</Label>
+                                <Textarea
+                                  id="offerDetails"
+                                  value={formData.offerDetails}
+                                  onChange={(e) => setFormData({...formData, offerDetails: e.target.value})}
+                                  placeholder="Benefits, equity, additional terms..."
+                                />
+                              </div>
+                            </div>
+                            <DialogFooter>
+                              <Button variant="outline" onClick={() => setOfferDialogOpen(false)}>Cancel</Button>
+                              <Button onClick={handleOfferSubmit} disabled={createOfferLetterMutation.isPending || !formData.salary || !formData.startDate}>
+                                Generate & Send Offer
+                              </Button>
+                            </DialogFooter>
+                          </DialogContent>
+                        </Dialog>
+                        <Button size="sm" variant="outline">
+                          <Mail className="h-3 w-3 mr-1" />Send Interview Link
+                        </Button>
+                      </>
                     )}
                   </div>
                 </div>

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { DashboardLayout } from "@/components/DashboardLayout";
-import { mockJobs } from "@/data/mock";
+import { useQuery } from "@tanstack/react-query";
+import api from "@/services/api";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,15 +13,23 @@ export default function JobListings() {
   const [search, setSearch] = useState("");
   const { toast } = useToast();
 
-  const filtered = mockJobs.filter(
+  const { data: jobsData = [] } = useQuery({
+    queryKey: ['jobs'],
+    queryFn: () => api.get('/api/jobs').then(res => res.data),
+  });
+  const filtered = jobsData.filter(
     (j) =>
-      j.status === "open" &&
       (j.title.toLowerCase().includes(search.toLowerCase()) ||
-        j.requiredSkills.some((s) => s.toLowerCase().includes(search.toLowerCase())))
+        j.requirements.toLowerCase().includes(search.toLowerCase()))
   );
 
-  const handleApply = (jobTitle: string) => {
-    toast({ title: "Application submitted!", description: `Applied for ${jobTitle}` });
+  const handleApply = async (jobId: string) => {
+    try {
+      await api.post('/api/applications', { jobId });
+      toast({ title: "Application submitted!", description: `Applied for job ${jobId}` });
+    } catch (error) {
+      toast({ title: "Failed to apply", variant: "destructive" });
+    }
   };
 
   return (
@@ -50,15 +59,17 @@ export default function JobListings() {
                     </div>
                     <p className="text-sm text-muted-foreground line-clamp-2">{job.description}</p>
                     <div className="flex flex-wrap gap-1.5">
-                      {job.requiredSkills.map((s) => (
-                        <Badge key={s} variant="secondary" className="text-xs">{s}</Badge>
-                      ))}
+{job.requirements ? job.requirements.split(',').map((s: string) => (
+                        <Badge key={s} variant="secondary" className="text-xs">{s.trim()}</Badge>
+                      )) : null}
                     </div>
                   </div>
                   <div className="flex flex-col items-end gap-2">
-                    <Badge variant="outline" className="capitalize">{job.experienceLevel}</Badge>
-                    <Button onClick={() => handleApply(job.title)}>Apply Now</Button>
-                    <span className="text-xs text-muted-foreground">{job.applicantCount} applicants</span>
+                    <Badge variant="outline" className="capitalize">{job.experienceLevel || 'Mid Level'}</Badge>
+                    <Button onClick={() => handleApply(job.id)}>Apply Now</Button>
+                    {new Date(job.createdAt) > new Date(Date.now() - 7 * 24 * 60 * 60 * 1000) && (
+                      <Badge variant="destructive" className="text-xs">New</Badge>
+                    )}
                   </div>
                 </div>
               </CardContent>

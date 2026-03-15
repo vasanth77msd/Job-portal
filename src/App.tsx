@@ -32,39 +32,43 @@ function AuthRedirect({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
-const App = () => (
-  <QueryClientProvider client={queryClient}>
-    <TooltipProvider>
-      <Toaster />
-      <Sonner />
-      <BrowserRouter>
-        <AuthProvider>
-          <Routes>
-            <Route path="/" element={<Index />} />
-            <Route path="/login" element={<AuthRedirect><LoginPage /></AuthRedirect>} />
-            <Route path="/signup" element={<AuthRedirect><SignupPage /></AuthRedirect>} />
+const App = () => {
+  console.log("App component rendering");
+  return (
+    <QueryClientProvider client={queryClient}>
+      <TooltipProvider>
+        <Toaster />
+        <Sonner />
+        <BrowserRouter>
+          <AuthProvider>
+            <Routes>
+              <Route path="/" element={<Index />} />
+              <Route path="/login" element={<AuthRedirect><LoginPage /></AuthRedirect>} />
+              <Route path="/signup" element={<AuthRedirect><SignupPage /></AuthRedirect>} />
 
-            {/* Candidate */}
-            <Route path="/candidate" element={<ProtectedRoute allowedRole="candidate"><CandidateDashboard /></ProtectedRoute>} />
-            <Route path="/candidate/jobs" element={<ProtectedRoute allowedRole="candidate"><JobListings /></ProtectedRoute>} />
-            <Route path="/candidate/applications" element={<ProtectedRoute allowedRole="candidate"><MyApplications /></ProtectedRoute>} />
-            <Route path="/candidate/interview/:id" element={<ProtectedRoute allowedRole="candidate"><VoiceInterview /></ProtectedRoute>} />
-            <Route path="/candidate/results/:id" element={<ProtectedRoute allowedRole="candidate"><InterviewResults /></ProtectedRoute>} />
+              {/* Candidate */}
+              <Route path="/candidate" element={<ProtectedRoute allowedRole="candidate"><CandidateDashboard /></ProtectedRoute>} />
+              <Route path="/candidate/jobs" element={<ProtectedRoute allowedRole="candidate"><JobListings /></ProtectedRoute>} />
+              <Route path="/candidate/applications" element={<ProtectedRoute allowedRole="candidate"><MyApplications /></ProtectedRoute>} />
+              <Route path="/candidate/interview/:id" element={<ProtectedRoute allowedRole="candidate"><VoiceInterview /></ProtectedRoute>} />
+              <Route path="/candidate/results/:id" element={<ProtectedRoute allowedRole="candidate"><InterviewResults /></ProtectedRoute>} />
 
-            {/* Recruiter */}
-            <Route path="/recruiter" element={<ProtectedRoute allowedRole="recruiter"><RecruiterDashboard /></ProtectedRoute>} />
-            <Route path="/recruiter/jobs/new" element={<ProtectedRoute allowedRole="recruiter"><PostJob /></ProtectedRoute>} />
-            <Route path="/recruiter/jobs" element={<ProtectedRoute allowedRole="recruiter"><ManageJobs /></ProtectedRoute>} />
-            <Route path="/recruiter/jobs/:id/applicants" element={<ProtectedRoute allowedRole="recruiter"><JobApplicants /></ProtectedRoute>} />
-            <Route path="/recruiter/rankings/:jobId" element={<ProtectedRoute allowedRole="recruiter"><CandidateRankings /></ProtectedRoute>} />
-            <Route path="/recruiter/offers" element={<ProtectedRoute allowedRole="recruiter"><OfferManagement /></ProtectedRoute>} />
+              {/* Recruiter */}
+              <Route path="/recruiter" element={<ProtectedRoute allowedRole="recruiter"><RecruiterDashboard /></ProtectedRoute>} />
+              <Route path="/recruiter/jobs/new" element={<ProtectedRoute allowedRole="recruiter"><PostJob /></ProtectedRoute>} />
+              <Route path="/recruiter/jobs" element={<ProtectedRoute allowedRole="recruiter"><ManageJobs /></ProtectedRoute>} />
+              <Route path="/recruiter/jobs/:id/applicants" element={<ProtectedRoute allowedRole="recruiter"><JobApplicants /></ProtectedRoute>} />
+              <Route path="/recruiter/rankings/:jobId" element={<ProtectedRoute allowedRole="recruiter"><CandidateRankings /></ProtectedRoute>} />
+              <Route path="/recruiter/offers" element={<ProtectedRoute allowedRole="recruiter"><OfferManagement /></ProtectedRoute>} />
 
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-        </AuthProvider>
-      </BrowserRouter>
-    </TooltipProvider>
-  </QueryClientProvider>
-);
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </AuthProvider>
+        </BrowserRouter>
+      </TooltipProvider>
+    </QueryClientProvider>
+  );
+};
 
 export default App;
+

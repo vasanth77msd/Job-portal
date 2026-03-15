@@ -1,0 +1,24 @@
+[
+  {
+    "id": 1,
+    "title": "Software Engineer",
+    "company": "Tech Corp",
+    "location": "Remote",
+    "salary": "$80,000 - $100,000",
+    "description": "Develop and maintain web applications.",
+    "requirements": "React, Node.js, TypeScript",
+    "postedBy": "recruiter1",
+    "createdAt": "2026-03-15T05:31:07.768Z"
+  },
+  {
+    "id": 2,
+    "title": "Product Manager",
+    "company": "Innovate Ltd",
+    "location": "New York",
+    "salary": "$90,000 - $120,000",
+    "description": "Lead product development initiatives.",
+    "requirements": "5+ years experience, Agile",
+    "postedBy": "recruiter2",
+    "createdAt": "2026-03-15T05:31:07.770Z"
+  }
+]

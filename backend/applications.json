@@ -1,0 +1,18 @@
+[
+  {
+    "id": "app-1",
+    "jobId": "1",
+    "candidateId": "1b0900ec-cc0b-4307-9be4-06d932c775b1",
+    "candidateEmail": "vasanthmsd89@gmail.com",
+    "status": "pending",
+    "appliedAt": "2026-03-15T06:30:00.000Z"
+  },
+  {
+    "id": "app-2", 
+    "jobId": "1",
+    "candidateId": "28661862-68b3-41c1-b6e4-8606280cdb40",
+    "candidateEmail": "jestinajay0@gmail.com",
+    "status": "shortlisted",
+    "appliedAt": "2026-03-15T06:35:00.000Z"
+  }
+]

@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Briefcase, Users, Mic, BarChart3, ArrowRight } from "lucide-react";
 
 export default function Index() {
+  console.log("Index component rendering");
   return (
     <div className="min-h-screen bg-background">
       <header className="border-b border-border bg-card">

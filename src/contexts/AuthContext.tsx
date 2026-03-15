@@ -1,12 +1,13 @@
 import React, { createContext, useContext, useState, useCallback, useEffect } from "react";
 import type { User, UserRole } from "@/types";
-import { mockCandidateUser, mockRecruiterUser } from "@/data/mock";
+import api from "@/services/api";
 
 interface AuthContextType {
   user: User | null;
   isAuthenticated: boolean;
   login: (email: string, password: string, role: UserRole) => Promise<void>;
   signup: (name: string, email: string, password: string, role: UserRole) => Promise<void>;
+  updateProfile: (data: { skills?: string[], resumeUrl?: string }) => Promise<void>;
   logout: () => void;
 }
 
@@ -34,24 +35,24 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, [user]);
 
-  const login = useCallback(async (_email: string, _password: string, role: UserRole) => {
-    // Mock login — replace with real API call
-    const mockUser = role === "candidate" ? mockCandidateUser : mockRecruiterUser;
-    localStorage.setItem("token", "mock-jwt-token");
-    setUser(mockUser);
+  const login = useCallback(async (email: string, password: string, _role: UserRole) => {
+    const response = await api.post('/api/auth/login', { email, password });
+    const { token, user } = response.data;
+    localStorage.setItem("token", token);
+    setUser(user);
   }, []);
 
-  const signup = useCallback(async (name: string, email: string, _password: string, role: UserRole) => {
-    const newUser: User = {
-      id: crypto.randomUUID(),
-      email,
-      name,
-      role,
-      skills: [],
-      createdAt: new Date().toISOString(),
-    };
-    localStorage.setItem("token", "mock-jwt-token");
-    setUser(newUser);
+  const signup = useCallback(async (name: string, email: string, password: string, role: UserRole) => {
+    const response = await api.post('/api/auth/signup', { name, email, password, role });
+    const { token, user } = response.data;
+    localStorage.setItem("token", token);
+    setUser(user);
+  }, []);
+
+  const updateProfile = useCallback(async (data: { skills?: string[], resumeUrl?: string }) => {
+    const response = await api.put('/api/auth/profile', data);
+    const { user } = response.data;
+    setUser(user);
   }, []);
 
   const logout = useCallback(() => {
@@ -61,7 +62,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   return (
-    <AuthContext.Provider value={{ user, isAuthenticated, login, signup, logout }}>
+    <AuthContext.Provider value={{ user, isAuthenticated, login, signup, updateProfile, logout }}>
       {children}
     </AuthContext.Provider>
   );
